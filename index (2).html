@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>나무 키우기</title>
+<style>
+  * {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    font-family: 'Malgun Gothic', sans-serif;
+    background: linear-gradient(to bottom, #87CEEB 0%, #B0E0E6 50%, #98D8C8 100%);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    overflow: hidden;
+    touch-action: manipulation;
+    transition: background 1s ease;
+  }
+
+  body.drought {
+    background: linear-gradient(to bottom, #D4A574 0%, #E8C39E 50%, #C9A876 100%);
+  }
+
+  body.windy {
+    background: linear-gradient(to bottom, #90A4AE 0%, #B0BEC5 50%, #78909C 100%);
+  }
+
+  .header {
+    width: 100%;
+    text-align: center;
+    padding: 12px 0 6px 0;
+  }
+
+  h1 {
+    color: #2d5a2d;
+    font-size: 22px;
+    text-shadow: 2px 2px 4px rgba(255,255,255,0.5);
+  }
+
+  .money-display {
+    background: linear-gradient(135deg, #FFD700, #FFA500);
+    display: inline-block;
+    padding: 6px 20px;
+    border-radius: 20px;
+    margin-top: 6px;
+    font-weight: bold;
+    color: #5a3d00;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    font-size: 15px;
+  }
+
+  .stats {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+    padding: 0 10px;
+  }
+
+  .stat-box {
+    background: rgba(255,255,255,0.8);
+    padding: 5px 10px;
+    border-radius: 15px;
+    font-size: 11px;
+    color: #333;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  }
+
+  .stat-box span {
+    font-weight: bold;
+    color: #2d5a2d;
+  }
+
+  .weather-alert {
+    display: none;
+    background: rgba(255, 87, 34, 0.9);
+    color: white;
+    padding: 8px 15px;
+    border-radius: 15px;
+    margin-top: 6px;
+    font-size: 13px;
+    font-weight: bold;
+    animation: pulse 1s infinite;
+  }
+
+  .weather-alert.show {
+    display: inline-block;
+  }
+
+  .weather-alert.windy-alert {
+    background: rgba(96, 125, 139, 0.9);
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  .game-area {
+    flex: 1;
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    position: relative;
+    padding-bottom: 8px;
+    min-height: 0;
+  }
+
+  #treeCanvas {
+    width: 100%;
+    max-width: 320px;
+    height: 100%;
+    max-height: 280px;
+  }
+
+  .flying-leaf {
+    position: absolute;
+    font-size: 20px;
+    pointer-events: none;
+    animation: flyAway 1.5s ease-out forwards;
+  }
+
+  @keyframes flyAway {
+    0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+    100% { transform: translate(200px, -100px) rotate(360deg); opacity: 0; }
+  }
+
+  .ground {
+    position: absolute;
+    bottom: 0;
+    width: 100%;
+    height: 45px;
+    background: linear-gradient(to bottom, #8B7355, #6B5335);
+    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  }
+
+  .ground.drought-ground {
+    background: linear-gradient(to bottom, #A67B5B, #8B6544);
+  }
+
+  .message {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(255, 255, 255, 0.95);
+    padding: 12px 20px;
+    border-radius: 20px;
+    font-size: 15px;
+    font-weight: bold;
+    color: #2d5a2d;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.5s ease;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    z-index: 10;
+    white-space: nowrap;
+    max-width: 90%;
+    text-align: center;
+  }
+
+  .message.show {
+    opacity: 1;
+    top: 30%;
+  }
+
+  .controls {
+    width: 100%;
+    padding: 8px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 500px;
+  }
+
+  .controls-row3 {
+    width: 100%;
+    padding: 0 12px 12px 12px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    max-width: 500px;
+  }
+
+  button {
+    padding: 12px 8px;
+    font-size: 13px;
+    font-weight: bold;
+    border: none;
+    border-radius: 16px;
+    cursor: pointer;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+    color: white;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  button:active {
+    transform: scale(0.95);
+    box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .water-btn {
+    background: linear-gradient(135deg, #4FC3F7, #0288D1);
+  }
+
+  .sun-btn {
+    background: linear-gradient(135deg, #FFD54F, #FF9800);
+  }
+
+  .sell-btn {
+    background: linear-gradient(135deg, #FF7043, #D84315);
+  }
+
+  .shop-btn {
+    background: linear-gradient(135deg, #AB47BC, #6A1B9A);
+  }
+
+  .btn-icon {
+    font-size: 20px;
+  }
+
+  .top-right-buttons {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-end;
+  }
+
+  .reset-btn {
+    background: rgba(255,255,255,0.8);
+    color: #666;
+    padding: 6px 12px;
+    border-radius: 15px;
+    font-size: 11px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    cursor: pointer;
+  }
+
+  .fertilizer-use-btn {
+    display: none;
+    background: linear-gradient(135deg, #66BB6A, #388E3C);
+    color: white;
+    padding: 8px 14px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: bold;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    cursor: pointer;
+    border: none;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .fertilizer-use-btn.show {
+    display: flex;
+  }
+
+  /* 모달 스타일 */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.6);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+
+  .modal-overlay.show {
+    display: flex;
+  }
+
+  .modal {
+    background: white;
+    border-radius: 20px;
+    padding: 20px;
+    max-width: 400px;
+    width: 100%;
+    max-height: 80vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #eee;
+    padding-bottom: 10px;
+  }
+
+  .modal-header h2 {
+    color: #2d5a2d;
+    font-size: 20px;
+  }
+
+  .close-btn {
+    background: #f0f0f0;
+    color: #666;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    padding: 0;
+    box-shadow: none;
+  }
+
+  .shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #f9f9f9;
+    padding: 12px;
+    border-radius: 15px;
+    margin-bottom: 10px;
+    gap: 10px;
+  }
+
+  .shop-item.legendary {
+    background: linear-gradient(135deg, #FFF9C4, #FFECB3);
+    border: 2px solid #FFD700;
+  }
+
+  .shop-item-info {
+    flex: 1;
+  }
+
+  .shop-item-name {
+    font-weight: bold;
+    color: #333;
+    font-size: 14px;
+    margin-bottom: 3px;
+  }
+
+  .shop-item-desc {
+    font-size: 11px;
+    color: #888;
+  }
+
+  .shop-item-price {
+    font-size: 13px;
+    color: #FF9800;
+    font-weight: bold;
+    margin-top: 3px;
+  }
+
+  .buy-btn {
+    background: linear-gradient(135deg, #66BB6A, #388E3C);
+    padding: 10px 15px;
+    font-size: 13px;
+    min-width: 70px;
+    box-shadow: 0 3px 6px rgba(0,0,0,0.2);
+  }
+
+  .shop-icon {
+    font-size: 30px;
+  }
+
+  .inventory-section {
+    margin-top: 15px;
+    padding-top: 15px;
+    border-top: 2px dashed #ddd;
+  }
+
+  .inventory-title {
+    font-size: 14px;
+    color: #666;
+    margin-bottom: 8px;
+    font-weight: bold;
+  }
+
+  .inventory-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #E8F5E9;
+    padding: 8px 12px;
+    border-radius: 10px;
+    margin-bottom: 6px;
+    font-size: 13px;
+  }
+
+  .sell-info {
+    text-align: center;
+    padding: 20px;
+  }
+
+  .sell-price {
+    font-size: 32px;
+    color: #FF9800;
+    font-weight: bold;
+    margin: 15px 0;
+  }
+
+  .confirm-sell-btn {
+    background: linear-gradient(135deg, #FF7043, #D84315);
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .cancel-btn {
+    background: linear-gradient(135deg, #BDBDBD, #757575);
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  @media (max-height: 700px) {
+    h1 { font-size: 18px; }
+    .header { padding: 8px 0 4px 0; }
+    button { padding: 10px 8px; font-size: 12px; }
+    .btn-icon { font-size: 16px; }
+  }
+</style>
+</head>
+<body id="gameBody">
+
+<div class="top-right-buttons">
+  <div class="reset-btn" onclick="resetTree()">🔄 초기화</div>
+  <button class="fertilizer-use-btn" id="fertilizerBtn" onclick="useFertilizer()">
+    🌱 비료 사용 (<span id="fertCount">0</span>)
+  </button>
+</div>
+
+<div class="header">
+  <h1>🌳 나만의 나무 키우기</h1>
+  <div class="money-display">💰 <span id="money">0</span> 골드</div>
+  <div class="stats">
+    <div class="stat-box">레벨: <span id="level">1</span></div>
+    <div class="stat-box">물: <span id="waterCount">0</span></div>
+    <div class="stat-box">햇빛: <span id="sunCount">0</span></div>
+  </div>
+  <div class="weather-alert" id="droughtAlert">🌵 가뭄 발생! (<span id="droughtTimer">15</span>초)</div>
+  <div class="weather-alert windy-alert" id="windyAlert">🌬️ 거센 바람! (<span id="windyTimer">15</span>초)</div>
+</div>
+
+<div class="game-area" id="gameArea">
+  <div class="message" id="message"></div>
+  <svg id="treeCanvas" viewBox="0 0 300 400" xmlns="http://www.w3.org/2000/svg">
+    <rect id="trunk" x="140" y="250" width="20" height="150" fill="#8B5A2B" rx="5"/>
+    <g id="leaves"></g>
+    <g id="decorations"></g>
+  </svg>
+  <div class="ground" id="ground"></div>
+</div>
+
+<div class="controls">
+  <button class="water-btn" onclick="giveWater()">
+    <span class="btn-icon">💧</span>
+    <span>물 주기</span>
+  </button>
+  <button class="sun-btn" onclick="giveSun()">
+    <span class="btn-icon">☀️</span>
+    <span>햇빛 주기</span>
+  </button>
+</div>
+
+<div class="controls-row3">
+  <button class="shop-btn" onclick="openShop()">
+    <span class="btn-icon">🏪</span>
+    <span>상점</span>
+  </button>
+  <button class="sell-btn" onclick="openSellModal()">
+    <span class="btn-icon">💰</span>
+    <span>나무 팔기</span>
+  </button>
+</div>
+
+<!-- 상점 모달 -->
+<div class="modal-overlay" id="shopModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🏪 상점</h2>
+      <button class="close-btn" onclick="closeShop()">✕</button>
+    </div>
+    
+    <div class="shop-item">
+      <div class="shop-icon">🌱</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">비료</div>
+        <div class="shop-item-desc">나무가 급성장합니다 (인벤토리 보관)</div>
+        <div class="shop-item-price">💰 150 골드</div>
+      </div>
+      <button class="buy-btn" onclick="buyFertilizer()">구매</button>
+    </div>
+
+    <div class="shop-item">
+      <div class="shop-icon">⭐</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">별 장식</div>
+        <div class="shop-item-desc">나무 가격 +50 상승</div>
+        <div class="shop-item-price">💰 150 골드</div>
+      </div>
+      <button class="buy-btn" onclick="buyDecoration('star', 150, 50)">구매</button>
+    </div>
+
+    <div class="shop-item">
+      <div class="shop-icon">🎀</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">리본 장식</div>
+        <div class="shop-item-desc">나무 가격 +90 상승</div>
+        <div class="shop-item-price">💰 250 골드</div>
+      </div>
+      <button class="buy-btn" onclick="buyDecoration('ribbon', 250, 90)">구매</button>
+    </div>
+
+    <div class="shop-item">
+      <div class="shop-icon">💎</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">보석 장식</div>
+        <div class="shop-item-desc">나무 가격 +180 상승</div>
+        <div class="shop-item-price">💰 400 골드</div>
+      </div>
+      <button class="buy-btn" onclick="buyDecoration('gem', 400, 180)">구매</button>
+    </div>
+
+    <div class="shop-item legendary">
+      <div class="shop-icon">🌈⭐</div>
+      <div class="shop-item-info">
+        <div class="shop-item-name">무지개 별 (전설급)</div>
+        <div class="shop-item-desc">나무 가격 +5000 상승! 최고의 장식품</div>
+        <div class="shop-item-price">💰 100,000 골드</div>
+      </div>
+      <button class="buy-btn" onclick="buyDecoration('rainbow', 100000, 5000)">구매</button>
+    </div>
+
+    <div class="inventory-section">
+      <div class="inventory-title">📦 보유 아이템</div>
+      <div id="inventoryList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 판매 모달 -->
+<div class="modal-overlay" id="sellModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>💰 나무 팔기</h2>
+      <button class="close-btn" onclick="closeSellModal()">✕</button>
+    </div>
+    <div class="sell-info">
+      <div>현재 나무 레벨: <span id="sellLevel">1</span></div>
+      <div>장식품 개수: <span id="sellDecorations">0</span>개</div>
+      <div class="sell-price">💰 <span id="sellPrice">0</span> 골드</div>
+      <div style="font-size:12px; color:#999;">⚠️ 판매하면 나무 레벨이 0이 되고 초기화됩니다</div>
+      <button class="confirm-sell-btn" onclick="sellTree()">판매하기</button>
+      <button class="cancel-btn" onclick="closeSellModal()">취소</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // 게임 상태
+  let treeState = {
+    money: 100,
+    level: 1,
+    waterCount: 0,
+    sunCount: 0,
+    trunkHeight: 150,
+    trunkWidth: 20,
+    leafColor: '#4CAF50',
+    leaves: [],
+    decorations: [],
+    inventory: { fertilizer: 0 }
+  };
+
+  // 날씨 상태
+  let weatherState = {
+    isDrought: false,
+    isWindy: false,
+    droughtTimeLeft: 0,
+    windyTimeLeft: 0
+  };
+
+  const decorationInfo = {
+    star: { icon: '⭐', name: '별 장식' },
+    ribbon: { icon: '🎀', name: '리본 장식' },
+    gem: { icon: '💎', name: '보석 장식' },
+    rainbow: { icon: '🌈⭐', name: '무지개 별' }
+  };
+
+  function loadState() {
+    const saved = localStorage.getItem('treeGameState');
+    if (saved) {
+      treeState = JSON.parse(saved);
+      if (!treeState.decorations) treeState.decorations = [];
+      if (!treeState.inventory) treeState.inventory = { fertilizer: 0 };
+      updateDisplay();
+      updateTree();
+    } else {
+      addInitialLeaves();
+    }
+    updateFertilizerButton();
+  }
+
+  function saveState() {
+    localStorage.setItem('treeGameState', JSON.stringify(treeState));
+  }
+
+  function addInitialLeaves() {
+    for (let i = 0; i < 3; i++) {
+      addLeaf();
+    }
+    updateTree();
+  }
+
+  function showMessage(text) {
+    const msg = document.getElementById('message');
+    msg.textContent = text;
+    msg.classList.add('show');
+    setTimeout(() => {
+      msg.classList.remove('show');
+    }, 1200);
+  }
+
+  function giveWater() {
+    treeState.waterCount++;
+    
+    let growthAmount = 8;
+    let widthGrowth = 1;
+    
+    if (weatherState.isDrought) {
+      growthAmount = 2;
+      widthGrowth = 0;
+      showMessage('🌵 가뭄으로 잘 자라지 않아요...');
+    } else {
+      const messages = ['쑥쑥 자라요! 🌱 (+5G)', '물이 시원해요! 💧', '나무가 커지고 있어요!'];
+      showMessage(messages[Math.floor(Math.random() * messages.length)]);
+    }
+    
+    treeState.trunkHeight = Math.min(250, treeState.trunkHeight + growthAmount);
+    treeState.trunkWidth = Math.min(50, treeState.trunkWidth + widthGrowth);
+    treeState.money += 5;
+    
+    checkLevelUp();
+    updateDisplay();
+    updateTree();
+    saveState();
+  }
+
+  function giveSun() {
+    treeState.sunCount++;
+    addLeaf();
+    if (treeState.sunCount % 2 === 0) {
+      addLeaf();
+    }
+    treeState.money += 5;
+    
+    checkLevelUp();
+    updateDisplay();
+    updateTree();
+    saveState();
+    
+    const messages = ['잎이 무성해져요! 🍃 (+5G)', '햇살이 따뜻해요! ☀️', '광합성 중이에요!'];
+    showMessage(messages[Math.floor(Math.random() * messages.length)]);
+  }
+
+  // ===== 나뭇잎 생성 로직 개선 =====
+  // 나무 기둥 끝(맨 위)을 중심으로 점점 풍성하게, 겹치지 않게 배치
+  function addLeaf() {
+    if (treeState.leaves.length >= 45) return;
+    
+    const trunkTopY = 400 - treeState.trunkHeight; // 기둥 맨 위 y좌표
+    const centerX = 150; // 기둥 중심 x좌표
+    
+    const leafCount = treeState.leaves.length;
+    
+    // 나뭇잎이 늘어날수록 반경이 점점 커짐 (풍성해짐)
+    const baseRadius = 25;
+    const maxRadius = 90;
+    const growthFactor = Math.min(1, leafCount / 35);
+    const currentMaxRadius = baseRadius + (maxRadius - baseRadius) * growthFactor;
+    
+    let newLeaf = null;
+    let attempts = 0;
+    const maxAttempts = 30;
+    
+    while (attempts < maxAttempts) {
+      // 랜덤 각도와 거리로 위치 계산 (기둥 끝 중심의 원형 분포)
+      const angle = Math.random() * Math.PI * 2;
+      const distance = Math.random() * currentMaxRadius;
+      
+      const offsetX = Math.cos(angle) * distance;
+      // 위쪽으로 더 치우치게 (나무 모양처럼 둥글게)
+      const offsetY = Math.sin(angle) * distance * 0.75 - distance * 0.15;
+      
+      const candidateX = centerX + offsetX;
+      const candidateY = trunkTopY + offsetY;
+      const candidateR = 14 + Math.random() * 16;
+      
+      // 기존 나뭇잎들과 겹치는지 확인
+      let overlapping = false;
+      for (const leaf of treeState.leaves) {
+        const dx = leaf.cx - candidateX;
+        const dy = leaf.cy - candidateY;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        const minDist = (leaf.r + candidateR) * 0.55; // 약간의 겹침은 허용해 풍성해 보이게
+        
+        if (dist < minDist) {
+          overlapping = true;
+          break;
+        }
+      }
+      
+      if (!overlapping) {
+        newLeaf = { cx: candidateX, cy: candidateY, r: candidateR };
+        break;
+      }
+      
+      attempts++;
+    }
+    
+    // 겹치지 않는 자리를 못 찾았으면 그냥 마지막 후보 위치라도 사용
+    if (!newLeaf) {
+      const angle = Math.random() * Math.PI * 2;
+      const distance = Math.random() * currentMaxRadius;
+      newLeaf = {
+        cx: centerX + Math.cos(angle) * distance,
+        cy: trunkTopY + Math.sin(angle) * distance * 0.75 - distance * 0.15,
+        r: 12 + Math.random() * 12
+      };
+    }
+    
+    treeState.leaves.push(newLeaf);
+  }
+
+  // 기둥이 자랄 때 기존 나뭇잎들의 위치를 기둥 끝 기준으로 재조정
+  function repositionLeavesAfterGrowth(oldTrunkTopY, newTrunkTopY) {
+    const diff = newTrunkTopY - oldTrunkTopY;
+    if (diff === 0) return;
+    
+    treeState.leaves.forEach(leaf => {
+      leaf.cy += diff;
+    });
+  }
+
+  function checkLevelUp() {
+    const totalActions = treeState.waterCount + treeState.sunCount;
+    const newLevel = Math.floor(totalActions / 5) + 1;
+    
+    if (newLevel > treeState.level) {
+      treeState.level = newLevel;
+      setTimeout(() => {
+        showMessage(`🎉 레벨 업! Lv.${treeState.level} 🎉`);
+      }, 100);
+    }
+  }
+
+  function updateDisplay() {
+    document.getElementById('level').textContent = treeState.level;
+    document.getElementById('waterCount').textContent = treeState.waterCount;
+    document.getElementById('sunCount').textContent = treeState.sunCount;
+    document.getElementById('money').textContent = treeState.money;
+  }
+
+  function updateTree() {
+    const trunk = document.getElementById('trunk');
+    const oldTrunkTopY = parseFloat(trunk.getAttribute('y')) || (400 - treeState.trunkHeight);
+    const newTrunkTopY = 400 - treeState.trunkHeight;
+    
+    // 기둥이 자란 만큼 나뭇잎 위치도 같이 위로 이동
+    repositionLeavesAfterGrowth(oldTrunkTopY, newTrunkTopY);
+    
+    trunk.setAttribute('y', newTrunkTopY);
+    trunk.setAttribute('height', treeState.trunkHeight);
+    trunk.setAttribute('x', 150 - treeState.trunkWidth / 2);
+    trunk.setAttribute('width', treeState.trunkWidth);
+
+    const leavesGroup = document.getElementById('leaves');
+    leavesGroup.innerHTML = '';
+    
+    treeState.leaves.forEach((leaf) => {
+      const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      circle.setAttribute('cx', leaf.cx);
+      circle.setAttribute('cy', leaf.cy);
+      circle.setAttribute('r', leaf.r);
+      circle.setAttribute('fill', treeState.leafColor);
+      circle.setAttribute('opacity', '0.85');
+      leavesGroup.appendChild(circle);
+    });
+
+    // 장식품 그리기 (크기 확대)
+    const decorGroup = document.getElementById('decorations');
+    decorGroup.innerHTML = '';
+    
+    treeState.decorations.forEach((decor, index) => {
+      const info = decorationInfo[decor.type];
+      const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      
+      let x = 150, y = newTrunkTopY;
+      if (treeState.leaves.length > 0) {
+        const leaf = treeState.leaves[(index * 3) % treeState.leaves.length];
+        x = leaf.cx;
+        y = leaf.cy;
+      }
+      
+      text.setAttribute('x', x);
+      text.setAttribute('y', y);
+      text.setAttribute('font-size', decor.type === 'rainbow' ? '42' : '34');
+      text.setAttribute('text-anchor', 'middle');
+      text.setAttribute('dominant-baseline', 'middle');
+      text.style.filter = 'drop-shadow(1px 2px 2px rgba(0,0,0,0.3))';
+      text.textContent = info.icon;
+      decorGroup.appendChild(text);
+    });
+  }
+
+  // ===== 나무 가격 계산 =====
+  function calculateTreePrice() {
+    const basePrice = treeState.level * 50;
+    const decorBonus = treeState.decorations.reduce((sum, d) => sum + d.bonus, 0);
+    const leafBonus = treeState.leaves.length * 2;
+    return Math.max(0, basePrice + decorBonus + leafBonus);
+  }
+
+  // ===== 상점 기능 =====
+  function openShop() {
+    document.getElementById('shopModal').classList.add('show');
+    updateInventoryDisplay();
+  }
+
+  function closeShop() {
+    document.getElementById('shopModal').classList.remove('show');
+  }
+
+  function buyFertilizer() {
+    const price = 150;
+    if (treeState.money < price) {
+      showMessage('❌ 골드가 부족해요!');
+      return;
+    }
+    treeState.money -= price;
+    treeState.inventory.fertilizer++;
+    updateDisplay();
+    updateInventoryDisplay();
+    updateFertilizerButton();
+    saveState();
+    showMessage('🌱 비료를 구매했어요!');
+  }
+
+  function buyDecoration(type, price, bonus) {
+    if (treeState.money < price) {
+      showMessage('❌ 골드가 부족해요!');
+      return;
+    }
+    treeState.money -= price;
+    treeState.decorations.push({ type: type, bonus: bonus });
+    updateDisplay();
+    updateTree();
+    saveState();
+    
+    if (type === 'rainbow') {
+      showMessage('🌈⭐ 전설의 무지개 별을 획득했어요!!!');
+    } else {
+      showMessage(`${decorationInfo[type].icon} 장식품을 구매했어요!`);
+    }
+    updateInventoryDisplay();
+  }
+
+  function useFertilizer() {
+    if (treeState.inventory.fertilizer <= 0) {
+      showMessage('❌ 비료가 없어요!');
+      return;
+    }
+    treeState.inventory.fertilizer--;
+    
+    treeState.trunkHeight = Math.min(250, treeState.trunkHeight + 30);
+    treeState.trunkWidth = Math.min(50, treeState.trunkWidth + 3);
+    addLeaf();
+    addLeaf();
+    addLeaf();
+    treeState.waterCount += 3;
+    treeState.sunCount += 3;
+    
+    checkLevelUp();
+    updateDisplay();
+    updateTree();
+    updateInventoryDisplay();
+    updateFertilizerButton();
+    saveState();
+    showMessage('🌟 비료 효과! 나무가 급성장했어요!');
+  }
+
+  function updateFertilizerButton() {
+    const btn = document.getElementById('fertilizerBtn');
+    const countSpan = document.getElementById('fertCount');
+    
+    if (treeState.inventory.fertilizer > 0) {
+      btn.classList.add('show');
+      countSpan.textContent = treeState.inventory.fertilizer;
+    } else {
+      btn.classList.remove('show');
+    }
+  }
+
+  function updateInventoryDisplay() {
+    const list = document.getElementById('inventoryList');
+    list.innerHTML = '';
+    
+    if (treeState.inventory.fertilizer > 0) {
+      const item = document.createElement('div');
+      item.className = 'inventory-item';
+      item.innerHTML = `<span>🌱 비료 x${treeState.inventory.fertilizer}</span><span style="color:#4CAF50;">우측 상단에서 사용</span>`;
+      list.appendChild(item);
+    }
+
+    if (treeState.decorations.length > 0) {
+      const decorCount = {};
+      treeState.decorations.forEach(d => {
+        decorCount[d.type] = (decorCount[d.type] || 0) + 1;
+      });
+      
+      Object.keys(decorCount).forEach(type => {
+        const item = document.createElement('div');
+        item.className = 'inventory-item';
+        item.innerHTML = `
+          <span>${decorationInfo[type].icon} ${decorationInfo[type].name} x${decorCount[type]}</span>
+          <span style="color:#4CAF50; font-weight:bold;">장착됨</span>
+        `;
+        list.appendChild(item);
+      });
+    }
+
+    if (treeState.inventory.fertilizer === 0 && treeState.decorations.length === 0) {
+      list.innerHTML = '<div style="text-align:center; color:#999; padding:10px;">보유한 아이템이 없어요</div>';
+    }
+  }
+
+  // ===== 판매 기능 =====
+  function openSellModal() {
+    const price = calculateTreePrice();
+    document.getElementById('sellLevel').textContent = treeState.level;
+    document.getElementById('sellDecorations').textContent = treeState.decorations.length;
+    document.getElementById('sellPrice').textContent = price;
+    document.getElementById('sellModal').classList.add('show');
+  }
+
+  function closeSellModal() {
+    document.getElementById('sellModal').classList.remove('show');
+  }
+
+  function sellTree() {
+    const price = calculateTreePrice();
+    const keepMoney = treeState.money + price;
+    const keepInventory = treeState.inventory;
+    
+    treeState = {
+      money: keepMoney,
+      level: 0,
+      waterCount: 0,
+      sunCount: 0,
+      trunkHeight: 150,
+      trunkWidth: 20,
+      leafColor: '#4CAF50',
+      leaves: [],
+      decorations: [],
+      inventory: keepInventory
+    };
+    
+    addInitialLeaves();
+    updateDisplay();
+    updateTree();
+    saveState();
+    closeSellModal();
+    showMessage(`💰 나무를 ${price}골드에 팔았어요!`);
+  }
+
+  function resetTree() {
+    if (confirm('정말로 처음부터 다시 시작하시겠어요? (골드도 초기화됩니다)')) {
+      localStorage.removeItem('treeGameState');
+      treeState = {
+        money: 100,
+        level: 1,
+        waterCount: 0,
+        sunCount: 0,
+        trunkHeight: 150,
+        trunkWidth: 20,
+        leafColor: '#4CAF50',
+        leaves: [],
+        decorations: [],
+        inventory: { fertilizer: 0 }
+      };
+      addInitialLeaves();
+      updateDisplay();
+      updateTree();
+      updateFertilizerButton();
+      showMessage('새로운 나무를 심었어요! 🌱');
+    }
+  }
+
+  // ===== 날씨 시스템 =====
+  function startDrought() {
+    if (weatherState.isDrought || weatherState.isWindy) return;
+    
+    weatherState.isDrought = true;
+    weatherState.droughtTimeLeft = 15;
+    
+    document.getElementById('gameBody').classList.add('drought');
+    document.getElementById('ground').classList.add('drought-ground');
+    document.getElementById('droughtAlert').classList.add('show');
+    
+    treeState.trunkWidth = Math.max(10, treeState.trunkWidth - 8);
+    updateTree();
+    showMessage('🌵 가뭄이 시작되었어요! 나무가 마르고 있어요...');
+    
+    const droughtInterval = setInterval(() => {
+      weatherState.droughtTimeLeft--;
+      document.getElementById('droughtTimer').textContent = weatherState.droughtTimeLeft;
+      
+      if (weatherState.droughtTimeLeft <= 0) {
+        clearInterval(droughtInterval);
+        endDrought();
+      }
+    }, 1000);
+    
+    saveState();
+  }
+
+  function endDrought() {
+    weatherState.isDrought = false;
+    document.getElementById('gameBody').classList.remove('drought');
+    document.getElementById('ground').classList.remove('drought-ground');
+    document.getElementById('droughtAlert').classList.remove('show');
+    showMessage('☀️ 가뭄이 끝났어요! 다시 잘 자랄 거예요!');
+  }
+
+  function startWindy() {
+    if (weatherState.isDrought || weatherState.isWindy) return;
+    
+    weatherState.isWindy = true;
+    weatherState.windyTimeLeft = 15;
+    
+    document.getElementById('gameBody').classList.add('windy');
+    document.getElementById('windyAlert').classList.add('show');
+    
+    showMessage('🌬️ 거센 바람이 불어와요! 나뭇잎이 날아가요!');
+    
+    const leavesToRemove = Math.floor(treeState.leaves.length * 0.3);
+    
+    for (let i = 0; i < leavesToRemove; i++) {
+      if (treeState.leaves.length > 3) {
+        createFlyingLeafEffect();
+        treeState.leaves.pop();
+      }
+    }
+    updateTree();
+    
+    const windyInterval = setInterval(() => {
+      weatherState.windyTimeLeft--;
+      document.getElementById('windyTimer').textContent = weatherState.windyTimeLeft;
+      
+      if (weatherState.windyTimeLeft <= 0) {
+        clearInterval(windyInterval);
+        endWindy();
+      }
+    }, 1000);
+    
+    saveState();
+  }
+
+  function createFlyingLeafEffect() {
+    const gameArea = document.getElementById('gameArea');
+    const leaf = document.createElement('div');
+    leaf.className = 'flying-leaf';
+    leaf.textContent = '🍃';
+    leaf.style.left = (100 + Math.random() * 100) + 'px';
+    leaf.style.top = (100 + Math.random() * 100) + 'px';
+    gameArea.appendChild(leaf);
+    
+    setTimeout(() => {
+      leaf.remove();
+    }, 1500);
+  }
+
+  function endWindy() {
+    weatherState.isWindy = false;
+    document.getElementById('gameBody').classList.remove('windy');
+    document.getElementById('windyAlert').classList.remove('show');
+    showMessage('🍃 바람이 잠잠해졌어요!');
+  }
+
+  function checkRandomWeather() {
+    if (weatherState.isDrought || weatherState.isWindy) return;
+    
+    const rand = Math.random();
+    if (rand < 0.35) { // 35% 확률로 가뭄 (더 자주 발생)
+      startDrought();
+    } else if (rand < 0.70) { // 35% 확률로 바람 (더 자주 발생)
+      startWindy();
+    }
+  }
+
+  // 12초마다 랜덤 날씨 체크 (더 자주 발생하도록 주기 단축)
+  setInterval(checkRandomWeather, 12000);
+
+  // 모달 배경 클릭 시 닫기
+  document.getElementById('shopModal').addEventListener('click', function(e) {
+    if (e.target === this) closeShop();
+  });
+  document.getElementById('sellModal').addEventListener('click', function(e) {
+    if (e.target === this) closeSellModal();
+  });
+
+  loadState();
+</script>
+
+</body>
+</html>
